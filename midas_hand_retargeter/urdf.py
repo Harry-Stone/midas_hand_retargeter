@@ -61,7 +61,10 @@ def _rewrite_package_mesh_paths(root: ET.Element, source: Path) -> None:
     package_prefix = "package://midas_hand_urdf/meshes/"
     for mesh in root.findall(".//mesh"):
         filename = mesh.attrib.get("filename")
-        if not filename or not filename.startswith(package_prefix):
+        if not filename:
             continue
-        mesh_name = filename.removeprefix(package_prefix)
-        mesh.attrib["filename"] = str((meshes_dir / mesh_name).resolve())
+        if filename.startswith(package_prefix):
+            mesh.attrib["filename"] = str((meshes_dir / filename.removeprefix(package_prefix)).resolve())
+        elif "://" not in filename and not Path(filename).is_absolute():
+            # The generated tip URDF lives in a different directory.
+            mesh.attrib["filename"] = str((source.parent / filename).resolve())

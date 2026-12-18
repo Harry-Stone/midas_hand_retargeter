@@ -27,17 +27,22 @@ def _synthetic_open_hand_landmarks() -> np.ndarray:
 
 def smoke_main() -> None:
     parser = argparse.ArgumentParser(description="Run a one-frame MIDAS retargeting smoke test.")
+    parser.add_argument("--side", choices=("right", "left"), default="right")
     parser.add_argument("--urdf", default=None, help="Optional explicit MIDAS URDF path.")
     parser.add_argument("--mujoco-repo", default=None, help="Optional MIDAS MuJoCo repo path.")
     parser.add_argument("--scaling-factor", type=float, default=1.15)
     args = parser.parse_args()
 
     retargeter = MidasHandRetargeter.create(
+        side=args.side,
         urdf_path=args.urdf,
         mujoco_repo=args.mujoco_repo,
         scaling_factor=args.scaling_factor,
     )
-    result = retargeter.retarget_landmarks(_synthetic_open_hand_landmarks())
+    landmarks = _synthetic_open_hand_landmarks()
+    if args.side == "left":
+        landmarks[:, 0] *= -1
+    result = retargeter.retarget_landmarks(landmarks)
     print("Active joint positions:")
     for name, value in result.active_joint_positions.items():
         print(f"  {name}: {value:.5f}")

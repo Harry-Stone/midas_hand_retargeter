@@ -33,6 +33,7 @@ class RetargetingResult:
     active_joint_positions: dict[str, float]
     hardware_motor_positions: np.ndarray
     fixed_joint_positions: dict[str, float]
+    side: str = "right"
 
     def active_vector(self, joint_names=ACTIVE_JOINT_NAMES) -> np.ndarray:
         """Return active joint targets in a caller-selected joint order."""
@@ -358,4 +359,5 @@ class MidasHandRetargeter:
             active_joint_positions=active,
             hardware_motor_positions=hardware,
             fixed_joint_positions=fixed,
+            side=self.config.side,
         )

@@ -56,10 +56,20 @@ def midas_description_dir(
     return find_mujoco_repo(mujoco_repo) / "assets" / "midas_description"
 
 
+def normalized_side(side: str) -> str:
+    side = side.lower()
+    if side not in ("left", "right"):
+        raise ValueError(f"Expected left or right, got {side!r}")
+    return side
+
+
 def default_urdf_path(
     mujoco_repo: str | os.PathLike[str] | None = None,
+    *,
+    side: str = "right",
 ) -> Path:
-    path = midas_description_dir(mujoco_repo) / "midas_hand_urdf.urdf"
+    filename = "midas_left_hand.urdf" if normalized_side(side) == "left" else "midas_hand_urdf.urdf"
+    path = midas_description_dir(mujoco_repo) / filename
     if not path.exists():
         raise FileNotFoundError(f"MIDAS hand URDF does not exist: {path}")
     return path
@@ -67,8 +77,11 @@ def default_urdf_path(
 
 def default_mjcf_path(
     mujoco_repo: str | os.PathLike[str] | None = None,
+    *,
+    side: str = "right",
 ) -> Path:
-    path = midas_description_dir(mujoco_repo) / "midas_whole_hand.xml"
+    filename = "midas_left_hand.xml" if normalized_side(side) == "left" else "midas_whole_hand.xml"
+    path = midas_description_dir(mujoco_repo) / filename
     if not path.exists():
         raise FileNotFoundError(f"MIDAS whole-hand MJCF does not exist: {path}")
     return path
