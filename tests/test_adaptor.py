@@ -118,6 +118,7 @@ def test_coupled_adaptor_folds_passive_jacobians_into_pip_column():
 
 def test_make_result_reports_adapted_fixed_joint_positions():
     retargeter = object.__new__(MidasHandRetargeter)
+    retargeter.config = SimpleNamespace(side="right")
     retargeter.robot_joint_names = (
         *HARDWARE_MOTOR_JOINT_NAMES,
         "index_dip_linkage_joint",

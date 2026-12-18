@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "midas-hand-retargeter"
-version = "0.1.0"
+version = "0.2.0"
 description = "Vector-based MIDAS hand retargeting wrappers around dex_retargeting"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -12,6 +12,7 @@ dependencies = [
     "dex_retargeting>=0.5.0",
     "numpy>=2.0",
     "pyyaml>=6.0",
+    "six>=1.16",
     "torch>=2.0",
 ]
 
