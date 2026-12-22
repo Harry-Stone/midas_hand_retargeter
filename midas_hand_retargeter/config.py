@@ -13,7 +13,7 @@ from .constants import (
     DEFAULT_TARGET_ORIGIN_LINK_NAMES,
     DEFAULT_TARGET_TASK_LINK_NAMES,
 )
-from .paths import default_urdf_path
+from .paths import default_urdf_path, normalized_side
 from .tuning import RetargeterTuning
 from .urdf import with_tip_links
 
@@ -64,13 +64,18 @@ class MidasRetargeterConfig:
     finger_postprocess: bool = True
     tuning: RetargeterTuning = field(default_factory=RetargeterTuning)
 
+    side: str = "right"
+
+    def __post_init__(self):
+        object.__setattr__(self, "side", normalized_side(self.side))
+
     def resolved_urdf_path(self) -> Path:
         if self.urdf_path is not None:
             path = Path(self.urdf_path).expanduser().resolve()
             if not path.exists():
                 raise FileNotFoundError(f"MIDAS hand URDF does not exist: {path}")
             return path
-        return default_urdf_path(self.mujoco_repo)
+        return default_urdf_path(self.mujoco_repo, side=self.side)
 
     def to_dex_config_dict(self) -> dict:
         if self.coupling_mode not in SUPPORTED_COUPLING_MODES:
@@ -101,7 +106,7 @@ class MidasRetargeterConfig:
         except ImportError as exc:
             raise ImportError(
                 "Could not import dex_retargeting. Install this package with "
-                "`pip install -e .` so dex_retargeting and torch are installed."
+                "`.venv/bin/python -m pip install -e .` so dex_retargeting and torch are installed."
             ) from exc
 
         return RetargetingConfig.from_dict(self.to_dex_config_dict())

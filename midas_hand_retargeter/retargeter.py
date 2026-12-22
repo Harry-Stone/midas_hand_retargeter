@@ -24,7 +24,8 @@ class RetargetingResult:
 
     ``robot_qpos`` is the full Pinocchio/dex-retargeting joint vector. The
     dictionaries and helper vectors below are stable MIDAS-facing views used by
-    MuJoCo and hardware callers.
+    MuJoCo and hardware callers. Hardware angles remain in logical
+    coordinates. The API applies the mounting signs once, by motor ID.
     """
 
     robot_qpos: np.ndarray
@@ -33,6 +34,7 @@ class RetargetingResult:
     active_joint_positions: dict[str, float]
     hardware_motor_positions: np.ndarray
     fixed_joint_positions: dict[str, float]
+    side: str = "right"
 
     def active_vector(self, joint_names=ACTIVE_JOINT_NAMES) -> np.ndarray:
         """Return active joint targets in a caller-selected joint order."""
@@ -358,4 +360,5 @@ class MidasHandRetargeter:
             active_joint_positions=active,
             hardware_motor_positions=hardware,
             fixed_joint_positions=fixed,
+            side=self.config.side,
         )

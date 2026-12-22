@@ -36,8 +36,15 @@ def _curled_landmarks() -> np.ndarray:
 
 
 def test_straight_hand_maps_to_zero_active_targets():
-    finger_targets = finger_joint_targets_from_landmarks(_straight_landmarks())
-    thumb_targets = thumb_joint_targets_from_landmarks(_straight_landmarks())
+    landmarks = _straight_landmarks()
+    # The original straight thumb is splayed. Its CMC side target is nonzero.
+    splayed = thumb_joint_targets_from_landmarks(landmarks)
+    np.testing.assert_allclose(splayed["thumb_cmc_side_joint"], 0.731972, atol=1e-6)
+    direction = np.array([np.sin(-0.3), np.cos(-0.3), 0.0])
+    for i in range(1, 4):
+        landmarks[1 + i] = landmarks[1] + i * 0.02 * direction
+    finger_targets = finger_joint_targets_from_landmarks(landmarks)
+    thumb_targets = thumb_joint_targets_from_landmarks(landmarks)
 
     for value in finger_targets.values():
         assert value == 0.0

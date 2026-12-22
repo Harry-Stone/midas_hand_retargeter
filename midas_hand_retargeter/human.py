@@ -133,3 +133,30 @@ def mirror_landmarks_for_robot_hand(
         )
     points[:, axis_indices[axis]] *= -1.0
     return points.astype(np.float32)
+
+
+def world_to_robot_landmarks(
+    world: np.ndarray,
+    *,
+    input_side: str,
+    side: str = "right",
+    mirror_input: bool = True,
+    mirror_axis: str = "y",
+) -> np.ndarray:
+    """Map corrected physical input to the requested MIDAS model's frame.
+
+    Corresponding left/right MANO points differ in Y. The mechanical models
+    differ in X. Rotate the left MANO frame 180 degrees about Z to reconcile
+    the conventions. The right-hand mapping stays exactly as before.
+    """
+    from .paths import normalized_side
+
+    source, target = normalized_side(input_side), normalized_side(side)
+    points = mediapipe_world_to_mano_landmarks(world, hand_type=source)
+    if mirror_input and source != target:
+        points = mirror_landmarks_for_robot_hand(
+            points, source_hand_type=source, target_hand_type=target, axis=mirror_axis
+        )
+    if target == "left":
+        points[:, :2] *= -1
+    return points

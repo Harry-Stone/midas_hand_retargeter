@@ -29,13 +29,62 @@ Code map:
 Install for development:
 
 ```bash
-pip install -e .
+python3 -m venv .venv
+.venv/bin/python -m pip install --config-settings editable_mode=compat -e ../midas_hand_api -e ".[dev]"
+source .venv/bin/activate
 ```
 
 `dex_retargeting` imports Torch, so this package declares `torch` explicitly.
 CPU Torch is enough for this pipeline.
 
-Run a one-frame smoke test:
+For a ROS 2 Jazzy workspace, run these commands from the workspace root
+after creating the venv there and building the workspace.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+export PYTHONPATH="$PWD/.venv/lib/python3.12/site-packages:$PYTHONPATH"
+```
+
+## Side selection and two-hand use
+
+Use the sibling [MuJoCo models](https://github.com/Harry-Stone/midas_hand_mujoco/tree/add-left-hand)
+with both URDFs and mesh directories. The default remains the right hand.
+Run both one-frame checks from this directory.
+
+```bash
+midas-retargeter-smoke --side right
+midas-retargeter-smoke --side left
+python -m pytest -q
+```
+
+Construct one solver per robot so smoothing, warm starts and neutral poses
+stay independent. The input dictionary below contains MediaPipe world
+points (21 × 3) keyed by corrected physical side.
+
+```python
+from midas_hand_retargeter import MidasHandRetargeter
+from midas_hand_retargeter.human import world_to_robot_landmarks
+
+solvers = {s: MidasHandRetargeter.create(side=s) for s in ("left", "right")}
+
+def retarget(world_by_side):
+    return {
+        side: solvers[side].retarget_landmarks(
+            world_to_robot_landmarks(points, input_side=side, side=side)
+        )
+        for side, points in world_by_side.items()
+    }
+```
+
+The CAD models reflect X. The wrist-centered MANO frames differ in Y,
+so the left conversion also rotates 180 degrees about Z. If supplying
+landmarks already expressed in the robot frame, call `retarget_landmarks`
+directly. `result.side` identifies the robot. Mirrored poses share the same
+logical joint angles and 13-motor order. The hardware API applies encoder
+signs and offsets once.
+
+The original right-hand invocation still works.
 
 ```bash
 midas-retargeter-smoke
@@ -113,3 +162,19 @@ Passive coupling modes:
 - `pip_dip_lookup`: option 2, more precise fingertip FK; passive non-thumb
   DIP/linkage joints follow the packaged MIDAS four-bar lookup from
   `midas_hand_api`.
+
+### Fixed-base horns-out left hand
+
+The [CAD sweep](https://github.com/Harry-Stone/midas_hand_cad/blob/horns-out-fixed-thumb/README.md#motion-check)
+found palm contact near 2.06 rad of thumb roll and interference in some
+combined poses. Nominal model bounds do not guarantee clearance. Verify
+the usable range with torque off before homing or replaying targets.
+
+
+Use the [matching left model](https://github.com/Harry-Stone/midas_hand_mujoco/pull/1)
+and [calibration API](https://github.com/Harry-Stone/midas_hand_api/pull/1).
+The anatomical joint axes and target frames are unchanged. The hardware
+array is in bus ID order with logical joint angles. Pass it directly to
+the API. It applies the eight positive and five negative encoder signs
+once. Rehome with the new mount before testing. A pose within individual
+joint limits can still produce contact with another finger or the palm.
