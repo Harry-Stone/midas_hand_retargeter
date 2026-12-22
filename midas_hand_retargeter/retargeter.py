@@ -24,7 +24,8 @@ class RetargetingResult:
 
     ``robot_qpos`` is the full Pinocchio/dex-retargeting joint vector. The
     dictionaries and helper vectors below are stable MIDAS-facing views used by
-    MuJoCo and hardware callers.
+    MuJoCo and hardware callers. Hardware angles remain in logical
+    coordinates. The API applies the mounting signs once, by motor ID.
     """
 
     robot_qpos: np.ndarray

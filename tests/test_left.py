@@ -58,3 +58,17 @@ def test_actual_solvers_match_and_neutral_is_independent(mode, corrections):
     np.testing.assert_allclose(a.ref_vectors * [-1, 1, 1], b.ref_vectors, atol=1e-6)
     left.calibrate_neutral_from_last_frame()
     assert left.neutral_joint_offsets and not right.neutral_joint_offsets
+
+
+def test_horns_out_keeps_logical_motor_order():
+    """Encoder directions are applied once, at the hardware boundary."""
+    from midas_hand_retargeter.constants import HARDWARE_MOTOR_JOINT_NAMES
+    solver = MidasHandRetargeter.create(side="left")
+    values = np.linspace(-0.45, 0.8, len(solver.robot_joint_names))
+    result = solver._make_result(values, np.zeros((8, 3)))
+    expected = [result.active_joint_positions[n] for n in HARDWARE_MOTOR_JOINT_NAMES]
+    np.testing.assert_allclose(result.hardware_motor_positions, expected)
+    assert result.side == "left"
+    xml = ET.parse(default_urdf_path(side="left"))
+    for origin in xml.findall(".//visual/origin"):
+        np.testing.assert_allclose(np.fromstring(origin.get("xyz"), sep=" "), 0)

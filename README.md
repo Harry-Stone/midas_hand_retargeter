@@ -162,3 +162,19 @@ Passive coupling modes:
 - `pip_dip_lookup`: option 2, more precise fingertip FK; passive non-thumb
   DIP/linkage joints follow the packaged MIDAS four-bar lookup from
   `midas_hand_api`.
+
+### Fixed-base horns-out left hand
+
+The [CAD sweep](https://github.com/Harry-Stone/midas_hand_cad/blob/horns-out-fixed-thumb/README.md#motion-check)
+found palm contact near 2.06 rad of thumb roll and interference in some
+combined poses. Nominal model bounds do not guarantee clearance. Verify
+the usable range with torque off before homing or replaying targets.
+
+
+Use the [matching left model](https://github.com/Harry-Stone/midas_hand_mujoco/pull/1)
+and [calibration API](https://github.com/Harry-Stone/midas_hand_api/pull/1).
+The anatomical joint axes and target frames are unchanged. The hardware
+array is in bus ID order with logical joint angles. Pass it directly to
+the API. It applies the eight positive and five negative encoder signs
+once. Rehome with the new mount before testing. A pose within individual
+joint limits can still produce contact with another finger or the palm.
